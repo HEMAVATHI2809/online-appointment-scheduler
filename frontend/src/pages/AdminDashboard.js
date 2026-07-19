@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import Toast from '../components/Toast';
 import api from '../services/api';
+import { FiCheck, FiEdit2, FiPlus, FiTrash2, FiX } from 'react-icons/fi';
 
 const AdminDashboard = () => {
   const { user } = useAuth();
@@ -273,7 +274,10 @@ const AdminDashboard = () => {
                 }}
                 className="btn btn-primary"
               >
-                Add New Service
+                <span className="inline-flex items-center gap-2">
+                  <FiPlus className="h-4 w-4" />
+                  Add New Service
+                </span>
               </button>
             </div>
 
@@ -403,7 +407,7 @@ const AdminDashboard = () => {
               </div>
             )}
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-2xl border border-white/20 dark:border-white/10">
               <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                 <thead className="bg-gray-50 dark:bg-gray-700">
                   <tr>
@@ -450,13 +454,19 @@ const AdminDashboard = () => {
                           onClick={() => handleEditService(service)}
                           className="text-primary-600 hover:text-primary-900 dark:text-primary-400 dark:hover:text-primary-300 mr-4"
                         >
-                          Edit
+                          <span className="inline-flex items-center gap-2">
+                            <FiEdit2 className="h-4 w-4" />
+                            Edit
+                          </span>
                         </button>
                         <button
                           onClick={() => handleDeleteService(service._id)}
                           className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
                         >
-                          Delete
+                          <span className="inline-flex items-center gap-2">
+                            <FiTrash2 className="h-4 w-4" />
+                            Delete
+                          </span>
                         </button>
                       </td>
                     </tr>
@@ -474,7 +484,7 @@ const AdminDashboard = () => {
               Appointments Management
             </h2>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-2xl border border-white/20 dark:border-white/10">
               <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                 <thead className="bg-gray-50 dark:bg-gray-700">
                   <tr>
@@ -520,11 +530,18 @@ const AdminDashboard = () => {
                         {appointment.timeSlot}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${
-                          appointment.status === 'pending' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-300' :
-                          appointment.status === 'accepted' ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-300' :
-                          'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-300'
-                        }`}>
+                        <span
+                          className={[
+                            'badge',
+                            appointment.status === 'pending'
+                              ? 'badge-pending'
+                              : appointment.status === 'accepted'
+                                ? 'badge-accepted'
+                                : appointment.status === 'rejected'
+                                  ? 'badge-rejected'
+                                  : 'badge-cancelled',
+                          ].join(' ')}
+                        >
                           {appointment.status}
                         </span>
                       </td>
@@ -535,13 +552,19 @@ const AdminDashboard = () => {
                               onClick={() => handleAppointmentAction(appointment._id, 'accept')}
                               className="text-green-600 hover:text-green-900 dark:text-green-400 dark:hover:text-green-300 mr-4"
                             >
-                              Accept
+                              <span className="inline-flex items-center gap-2">
+                                <FiCheck className="h-4 w-4" />
+                                Accept
+                              </span>
                             </button>
                             <button
                               onClick={() => handleAppointmentAction(appointment._id, 'reject')}
                               className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
                             >
-                              Reject
+                              <span className="inline-flex items-center gap-2">
+                                <FiX className="h-4 w-4" />
+                                Reject
+                              </span>
                             </button>
                           </>
                         )}

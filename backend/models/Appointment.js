@@ -78,6 +78,19 @@ const appointmentSchema = new mongoose.Schema({
     type: String,
     trim: true,
     default: ''
+  },
+  paymentStatus: {
+    type: String,
+    enum: ['unpaid', 'paid'],
+    default: undefined
+  },
+  paymentId: {
+    type: String,
+    trim: true
+  },
+  razorpayOrderId: {
+    type: String,
+    trim: true
   }
 }, {
   timestamps: true

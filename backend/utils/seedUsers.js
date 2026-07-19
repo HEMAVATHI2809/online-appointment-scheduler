@@ -1,5 +1,4 @@
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 require('dotenv').config();
 
@@ -38,11 +37,8 @@ const seedUsers = async () => {
       }
     ];
 
-    // Hash passwords and create users
+    // Hash passwords and create users (User model pre-save hook handles hashing)
     for (const userData of demoUsers) {
-      const salt = await bcrypt.genSalt(10);
-      userData.password = await bcrypt.hash(userData.password, salt);
-      
       const user = new User(userData);
       await user.save();
       console.log(`Created user: ${userData.email} (${userData.role})`);

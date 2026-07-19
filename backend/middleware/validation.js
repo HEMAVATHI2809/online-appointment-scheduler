@@ -25,8 +25,8 @@ const validateSignup = [
     .withMessage('Password must be at least 6 characters'),
   body('role')
     .optional()
-    .isIn(['admin', 'customer', 'provider'])
-    .withMessage('Role must be either admin, customer, or provider'),
+    .isIn(['customer', 'provider'])
+    .withMessage('Role must be either customer or provider'),
   handleValidationErrors
 ];
 
@@ -38,6 +38,45 @@ const validateLogin = [
   body('password')
     .notEmpty()
     .withMessage('Password is required'),
+  handleValidationErrors
+];
+
+const validateProfileUpdate = [
+  body('name')
+    .optional()
+    .trim()
+    .isLength({ min: 2, max: 50 })
+    .withMessage('Name must be between 2 and 50 characters'),
+  body('email')
+    .optional()
+    .isEmail()
+    .normalizeEmail()
+    .withMessage('Please provide a valid email'),
+  body('phone')
+    .optional({ checkFalsy: true })
+    .trim()
+    .matches(/^[\d\s\-\+\(\)]+$/)
+    .withMessage('Please enter a valid phone number'),
+  body('profileImage')
+    .optional({ checkFalsy: true })
+    .custom((value) => {
+      const isHttpUrl = /^https?:\/\/\S+$/i.test(value);
+      const isDataImage = /^data:image\/[a-zA-Z]+;base64,/.test(value);
+      if (!isHttpUrl && !isDataImage) {
+        throw new Error('Profile image must be a valid URL or uploaded image');
+      }
+      return true;
+    }),
+  body('description')
+    .optional()
+    .trim()
+    .isLength({ max: 500 })
+    .withMessage('Description cannot exceed 500 characters'),
+  body('address')
+    .optional()
+    .trim()
+    .isLength({ max: 200 })
+    .withMessage('Address cannot exceed 200 characters'),
   handleValidationErrors
 ];
 
@@ -54,10 +93,11 @@ const validateService = [
     .isLength({ min: 1, max: 1000 })
     .withMessage('Description must be between 1 and 1000 characters'),
   body('price')
-    .isNumeric()
+    .toFloat()
     .isFloat({ min: 0 })
     .withMessage('Price must be a positive number'),
   body('duration')
+    .toInt()
     .isInt({ min: 15 })
     .withMessage('Duration must be at least 15 minutes'),
   body('image')
@@ -98,6 +138,7 @@ const validateAppointment = [
 module.exports = {
   validateSignup,
   validateLogin,
+  validateProfileUpdate,
   validateService,
   validateAppointment,
   handleValidationErrors

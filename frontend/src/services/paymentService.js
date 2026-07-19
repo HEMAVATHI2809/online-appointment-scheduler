@@ -1,27 +1,17 @@
-import axios from 'axios';
+import api from './api';
 
 export const paymentService = {
-  createOrder: async (amount) => {
-    try {
-      const response = await axios.post('http://localhost:5000/api/payments/create-order', {
-        amount: amount * 100, // Convert to paise
-        currency: 'INR',
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Error creating order:', error);
-      throw error;
-    }
+  createOrder: async (amount, bookingDetails) => {
+    const response = await api.post('/payments/create-order', {
+      amount,
+      bookingDetails,
+    });
+    return response.data;
   },
 
   verifyPayment: async (paymentData) => {
-    try {
-      const response = await axios.post('http://localhost:5000/api/payments/verify', paymentData);
-      return response.data;
-    } catch (error) {
-      console.error('Error verifying payment:', error);
-      throw error;
-    }
+    const response = await api.post('/payments/verify', paymentData);
+    return response.data;
   },
 };
 

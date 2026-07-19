@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { servicesService } from '../services/servicesService';
+import { formatCurrency } from '../utils/formatCurrency';
 import './ProviderDashboard.css';
 
 const ProviderDashboard = () => {
@@ -15,8 +17,9 @@ const ProviderDashboard = () => {
     category: 'Healthcare & Wellness',
     description: '',
     price: '',
+    duration: '30',
     image: '',
-    availableDays: [],
+    availableDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
     availableTimeSlots: ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00']
   });
 
@@ -46,6 +49,27 @@ const ProviderDashboard = () => {
     fetchServices();
   }, []);
 
+  useEffect(() => {
+    if (!showAddForm) {
+      return undefined;
+    }
+
+    const originalOverflow = document.body.style.overflow;
+    const handleEscape = (event) => {
+      if (event.key === 'Escape') {
+        resetForm();
+      }
+    };
+
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleEscape);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener('keydown', handleEscape);
+    };
+  }, [showAddForm]);
+
   const fetchServices = async () => {
     try {
       const response = await servicesService.getProviderServices();
@@ -57,21 +81,48 @@ const ProviderDashboard = () => {
     }
   };
 
+  const getApiErrorMessage = (err, fallback) => {
+    const data = err.response?.data;
+    if (data?.errors?.length) {
+      return data.errors.map((e) => e.msg).join(', ');
+    }
+    return data?.message || fallback;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+
+    if (formData.availableDays.length === 0) {
+      setError('Please select at least one available day.');
+      return;
+    }
+
+    if (formData.availableTimeSlots.length === 0) {
+      setError('Please select at least one time slot.');
+      return;
+    }
+
+    const payload = {
+      ...formData,
+      price: Number(formData.price),
+      duration: Number(formData.duration),
+      image: formData.image?.trim() || undefined,
+    };
+
     try {
       if (editingService) {
-        await servicesService.updateService(editingService._id, formData);
+        await servicesService.updateService(editingService._id, payload);
         setSuccess('Service updated successfully');
       } else {
-        await servicesService.createService(formData);
+        await servicesService.createService(payload);
         setSuccess('Service created successfully');
       }
-      
+
       resetForm();
       fetchServices();
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to save service');
+      setError(getApiErrorMessage(err, 'Failed to save service'));
     }
   };
 
@@ -82,6 +133,7 @@ const ProviderDashboard = () => {
       category: service.category,
       description: service.description,
       price: service.price,
+      duration: service.duration || '30',
       image: service.image || '',
       availableDays: service.availableDays,
       availableTimeSlots: service.availableTimeSlots
@@ -117,8 +169,9 @@ const ProviderDashboard = () => {
       category: 'Healthcare & Wellness',
       description: '',
       price: '',
+      duration: '30',
       image: '',
-      availableDays: [],
+      availableDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
       availableTimeSlots: ['09:00', '10:00', '11:00', '14:00', '15:00', '16:00']
     });
     setEditingService(null);
@@ -163,7 +216,11 @@ const ProviderDashboard = () => {
         <h1>Provider Dashboard</h1>
         <button
           className="btn btn-primary"
-          onClick={() => setShowAddForm(true)}
+          onClick={() => {
+            setError('');
+            setSuccess('');
+            setShowAddForm(true);
+          }}
         >
           Add New Service
         </button>
@@ -172,24 +229,32 @@ const ProviderDashboard = () => {
       {error && <div className="alert alert-error">{error}</div>}
       {success && <div className="alert alert-success">{success}</div>}
 
-      {showAddForm && (
-        <div className="modal-overlay">
-          <div className="modal">
-            <div className="modal-header">
-              <h2>{editingService ? 'Edit Service' : 'Add New Service'}</h2>
-              <button className="close-btn" onClick={resetForm}>×</button>
+      {showAddForm && createPortal(
+        <div className="modal-overlay" onClick={resetForm} role="presentation">
+          <div
+            className="modal service-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="service-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header service-modal-header">
+              <h2 id="service-modal-title">{editingService ? 'Edit Service' : 'Add Service'}</h2>
+              <button className="close-btn" onClick={resetForm} aria-label="Close modal">×</button>
             </div>
-            <form onSubmit={handleSubmit} className="service-form">
-              <div className="form-group">
-                <label>Service Name</label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  required
-                />
-              </div>
+            <form onSubmit={handleSubmit} className="service-form" id="service-modal-form">
+              <div className="service-modal-body">
+                {error && <div className="alert alert-error">{error}</div>}
+                <div className="form-group">
+                  <label>Service Name</label>
+                  <input
+                    type="text"
+                    name="name"
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
 
               <div className="form-group">
                 <label>Category</label>
@@ -226,6 +291,7 @@ const ProviderDashboard = () => {
                     onChange={handleInputChange}
                     min="0"
                     step="0.01"
+                    placeholder="e.g. 500"
                     required
                   />
                 </div>
@@ -254,8 +320,9 @@ const ProviderDashboard = () => {
               </div>
 
               <div className="form-group">
-                <label>Available Days</label>
-                <div className="checkbox-group">
+                <label>Available Days <span className="required">*</span></label>
+                <p className="field-hint">Select at least one day when this service is available.</p>
+                <div className="checkbox-group checkbox-group-days">
                   {daysOfWeek.map(day => (
                     <label key={day} className="checkbox-label">
                       <input
@@ -270,7 +337,7 @@ const ProviderDashboard = () => {
               </div>
 
               <div className="form-group">
-                <label>Available Time Slots</label>
+                <label>Available Time Slots <span className="required">*</span></label>
                 <div className="checkbox-group">
                   {timeSlots.map(slot => (
                     <label key={slot} className="checkbox-label">
@@ -284,18 +351,20 @@ const ProviderDashboard = () => {
                   ))}
                 </div>
               </div>
+              </div>
 
-              <div className="form-actions">
-                <button type="submit" className="btn btn-primary">
-                  {editingService ? 'Update Service' : 'Create Service'}
-                </button>
+              <div className="form-actions service-modal-footer">
                 <button type="button" className="btn btn-secondary" onClick={resetForm}>
                   Cancel
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  {editingService ? 'Update Service' : 'Create Service'}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       <div className="services-list">
@@ -315,7 +384,7 @@ const ProviderDashboard = () => {
                 <p className="service-category">{service.category}</p>
                 <p className="service-description">{service.description}</p>
                 <div className="service-details">
-                  <span className="price">${service.price}</span>
+                  <span className="price">{formatCurrency(service.price)}</span>
                   <span className="duration">{service.duration} min</span>
                 </div>
                 <div className="service-availability">

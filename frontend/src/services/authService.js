@@ -19,6 +19,12 @@ export const authService = {
     return response.data;
   },
 
+  // Update current user profile
+  updateMe: async (payload) => {
+    const response = await api.put('/auth/me', payload);
+    return response.data;
+  },
+
   // Logout (client-side only)
   logout: () => {
     localStorage.removeItem('token');

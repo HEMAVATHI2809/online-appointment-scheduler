@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import { appointmentsService } from '../services/appointmentsService';
+import { formatCurrency } from '../utils/formatCurrency';
 import './ProviderBookingManagement.css';
 
 const ProviderBookingManagement = () => {
@@ -25,9 +26,17 @@ const ProviderBookingManagement = () => {
     fetchAppointments();
   }, []);
 
+  const filterAppointments = useCallback(() => {
+    if (selectedStatus === 'all') {
+      setFilteredAppointments(appointments);
+    } else {
+      setFilteredAppointments(appointments.filter((apt) => apt.status === selectedStatus));
+    }
+  }, [appointments, selectedStatus]);
+
   useEffect(() => {
     filterAppointments();
-  }, [appointments, selectedStatus]);
+  }, [filterAppointments]);
 
   const fetchAppointments = async () => {
     try {
@@ -40,13 +49,7 @@ const ProviderBookingManagement = () => {
     }
   };
 
-  const filterAppointments = () => {
-    if (selectedStatus === 'all') {
-      setFilteredAppointments(appointments);
-    } else {
-      setFilteredAppointments(appointments.filter(apt => apt.status === selectedStatus));
-    }
-  };
+  // filterAppointments moved to useCallback above
 
   const handleAcceptAppointment = async (appointmentId) => {
     try {
@@ -146,6 +149,15 @@ const ProviderBookingManagement = () => {
       month: 'long',
       day: 'numeric'
     });
+  };
+
+  const getPaymentBadge = (appointment) => {
+    const isPaid = !appointment.paymentStatus || appointment.paymentStatus === 'paid';
+    return (
+      <span className={`payment-badge ${isPaid ? 'payment-badge-paid' : 'payment-badge-unpaid'}`}>
+        {isPaid ? 'PAID' : 'UNPAID'}
+      </span>
+    );
   };
 
   const getActionButtons = (appointment) => {
@@ -267,9 +279,12 @@ const ProviderBookingManagement = () => {
                 <div className="appointment-header">
                   <div className="appointment-info">
                     <h3>{appointment.serviceName}</h3>
-                    <span className={`status-badge ${getStatusColor(appointment.status)}`}>
-                      {getStatusIcon(appointment.status)} {appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}
-                    </span>
+                    <div className="appointment-badges">
+                      <span className={`status-badge ${getStatusColor(appointment.status)}`}>
+                        {getStatusIcon(appointment.status)} {appointment.status.charAt(0).toUpperCase() + appointment.status.slice(1)}
+                      </span>
+                      {getPaymentBadge(appointment)}
+                    </div>
                   </div>
                   <div className="appointment-date">
                     <div className="date">{formatDate(appointment.date)}</div>
@@ -295,7 +310,7 @@ const ProviderBookingManagement = () => {
                   <div className="service-info">
                     <h4>Service Details</h4>
                     <p><strong>Duration:</strong> {appointment.duration} minutes</p>
-                    <p><strong>Price:</strong> ${appointment.price}</p>
+                    <p><strong>Price:</strong> {formatCurrency(appointment.price)}</p>
                   </div>
                 </div>
 
@@ -329,13 +344,14 @@ const ProviderBookingManagement = () => {
                 <h3>Service Information</h3>
                 <p><strong>Service:</strong> {selectedAppointment.serviceName}</p>
                 <p><strong>Duration:</strong> {selectedAppointment.duration} minutes</p>
-                <p><strong>Price:</strong> ${selectedAppointment.price}</p>
+                <p><strong>Price:</strong> {formatCurrency(selectedAppointment.price)}</p>
                 <p><strong>Date:</strong> {formatDate(selectedAppointment.date)}</p>
                 <p><strong>Time:</strong> {selectedAppointment.timeSlot}</p>
-                <p><strong>Status:</strong> 
+                <p><strong>Status:</strong>
                   <span className={`status-badge ${getStatusColor(selectedAppointment.status)}`}>
                     {getStatusIcon(selectedAppointment.status)} {selectedAppointment.status.charAt(0).toUpperCase() + selectedAppointment.status.slice(1)}
                   </span>
+                  {getPaymentBadge(selectedAppointment)}
                 </p>
               </div>
 

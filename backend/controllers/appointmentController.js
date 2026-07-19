@@ -2,6 +2,23 @@ const Appointment = require('../models/Appointment');
 const Service = require('../models/Service');
 const User = require('../models/User');
 
+const parseAppointmentDate = (dateInput) => {
+  if (typeof dateInput === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
+    const [year, month, day] = dateInput.split('-').map(Number);
+    return new Date(year, month - 1, day, 12, 0, 0);
+  }
+  return new Date(dateInput);
+};
+
+const getDayRange = (dateInput) => {
+  const date = parseAppointmentDate(dateInput);
+  const start = new Date(date);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(date);
+  end.setHours(23, 59, 59, 999);
+  return { start, end };
+};
+
 const createAppointment = async (req, res) => {
   try {
     console.log('Request body:', req.body);
@@ -27,18 +44,22 @@ const createAppointment = async (req, res) => {
       });
     }
     // Validate date is in the future
-    const appointmentDate = new Date(date);
-    if (appointmentDate <= new Date()) {
+    const appointmentDate = parseAppointmentDate(date);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (appointmentDate < today) {
       return res.status(400).json({
         success: false,
         message: 'Appointment date must be in the future'
       });
     }
 
+    const { start: dayStart, end: dayEnd } = getDayRange(date);
+
     // Check if the time slot is available for the provider
     const existingAppointment = await Appointment.findOne({
       providerId: service.providerId,
-      date: { $eq: appointmentDate },
+      date: { $gte: dayStart, $lte: dayEnd },
       timeSlot,
       status: { $nin: ['rejected', 'cancelled'] }
     });
@@ -147,7 +168,14 @@ const getCustomerAppointments = async (req, res) => {
 const getProviderAppointments = async (req, res) => {
   try {
     const { status } = req.query;
-    let filter = { providerId: req.user.id };
+    let filter = {
+      providerId: req.user.id,
+      $or: [
+        { paymentStatus: 'paid' },
+        { paymentStatus: { $exists: false } },
+        { paymentStatus: null },
+      ],
+    };
     
     if (status) {
       filter.status = status;
@@ -390,10 +418,17 @@ const getProviderTimeSlots = async (req, res) => {
     const allPossibleSlots = [...new Set(services.flatMap(s => s.availableTimeSlots))];
     
     // Get booked slots for the specific date
+    const { start: dayStart, end: dayEnd } = getDayRange(date);
     const bookedSlots = await Appointment.find({
       providerId,
-      date: new Date(date),
-      status: { $nin: ['rejected', 'cancelled'] }
+      date: { $gte: dayStart, $lte: dayEnd },
+      status: { $nin: ['rejected', 'cancelled'] },
+      $or: [
+        { paymentStatus: 'paid' },
+        { paymentStatus: { $exists: false } },
+        { paymentStatus: null },
+        { paymentStatus: 'unpaid' },
+      ],
     }).select('timeSlot');
     
     const bookedSlotTimes = bookedSlots.map(a => a.timeSlot);

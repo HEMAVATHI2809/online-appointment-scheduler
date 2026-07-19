@@ -23,11 +23,9 @@ export const ThemeProvider = ({ children }) => {
 
   useEffect(() => {
     const root = window.document.documentElement;
-    console.log('Setting theme to:', theme);
     root.classList.remove('light', 'dark');
     root.classList.add(theme);
     localStorage.setItem('theme', theme);
-    console.log('Current HTML classes:', root.className);
   }, [theme]);
 
   const toggleTheme = () => {

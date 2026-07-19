@@ -3,6 +3,14 @@ import api from '../services/api';
 
 const AuthContext = createContext();
 
+const getErrorMessage = (error, fallback) => {
+  const data = error.response?.data;
+  if (data?.errors?.length) {
+    return data.errors.map((e) => e.msg).join(', ');
+  }
+  return data?.message || fallback;
+};
+
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -24,25 +32,19 @@ export const AuthProvider = ({ children }) => {
       if (savedToken) {
         try {
           api.defaults.headers.common['Authorization'] = `Bearer ${savedToken}`;
-          
-          // Try to get user from /auth/me endpoint first
-          try {
-            const response = await api.get('/auth/me');
-            setUser(response.data.user || response.data);
-          } catch (error) {
-            // If /auth/me doesn't exist, use localStorage user data
-            if (savedUser) {
-              setUser(JSON.parse(savedUser));
-            }
-          }
-          
+          const response = await api.get('/auth/me');
+          setUser(response.data.user || response.data);
           setToken(savedToken);
         } catch (error) {
           console.error('Auth initialization error:', error);
           localStorage.removeItem('token');
           localStorage.removeItem('user');
           delete api.defaults.headers.common['Authorization'];
+          setToken(null);
+          setUser(null);
         }
+      } else if (savedUser) {
+        localStorage.removeItem('user');
       }
       setLoading(false);
     };
@@ -63,9 +65,9 @@ export const AuthProvider = ({ children }) => {
       
       return { success: true, user: userData };
     } catch (error) {
-      return { 
-        success: false, 
-        message: error.response?.data?.message || 'Login failed' 
+      return {
+        success: false,
+        message: getErrorMessage(error, 'Login failed'),
       };
     }
   };
@@ -83,9 +85,9 @@ export const AuthProvider = ({ children }) => {
       
       return { success: true, user: userResponse };
     } catch (error) {
-      return { 
-        success: false, 
-        message: error.response?.data?.message || 'Signup failed' 
+      return {
+        success: false,
+        message: getErrorMessage(error, 'Signup failed'),
       };
     }
   };
@@ -98,6 +100,11 @@ export const AuthProvider = ({ children }) => {
     setToken(null);
   };
 
+  const updateProfile = (updatedUser) => {
+    setUser(updatedUser);
+    localStorage.setItem('user', JSON.stringify(updatedUser));
+  };
+
   const value = {
     user,
     token,
@@ -105,6 +112,7 @@ export const AuthProvider = ({ children }) => {
     login,
     signup,
     logout,
+    updateProfile,
     isAuthenticated: !!user
   };
 
